@@ -200,6 +200,8 @@ public:
                     c->label->setBounds (cx, cy, knobWidth, 14);
                     if (c->combo != nullptr)
                         c->combo->setBounds (cx + 2, cy + 34, knobWidth - 4, 24);
+                    else if (c->toggle != nullptr)
+                        c->toggle->setBounds (cx + 12, cy + 34, knobWidth - 24, 24);
                     else
                         c->slider->setBounds (cx, cy + 14, knobWidth, knobHeight - 14);
                 }
@@ -220,9 +222,11 @@ private:
         std::unique_ptr<juce::Label> label;
         std::unique_ptr<juce::Slider> slider;
         std::unique_ptr<juce::ComboBox> combo;
+        std::unique_ptr<juce::TextButton> toggle;
         // Attachments are declared last so they are destroyed before the widgets.
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> sliderAttachment;
         std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> comboAttachment;
+        std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> toggleAttachment;
     };
 
     struct SectionBox
@@ -256,7 +260,16 @@ private:
         c->label->setFont (juce::FontOptions (12.0f));
         addAndMakeVisible (*c->label);
 
-        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (param))
+        if (dynamic_cast<juce::AudioParameterBool*> (param) != nullptr)
+        {
+            c->toggle = std::make_unique<juce::TextButton> ("Off");
+            c->toggle->setClickingTogglesState (true);
+            c->toggle->onStateChange = [b = c->toggle.get()] { b->setButtonText (b->getToggleState() ? "On" : "Off"); };
+            addAndMakeVisible (*c->toggle);
+            c->toggleAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (state, id, *c->toggle);
+            c->toggle->setButtonText (c->toggle->getToggleState() ? "On" : "Off");
+        }
+        else if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (param))
         {
             c->combo = std::make_unique<juce::ComboBox>();
             c->combo->addItemList (choice->choices, 1);

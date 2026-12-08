@@ -30,6 +30,7 @@ add_subdirectory(plugins/Squelch)
 add_subdirectory(plugins/Mira)
 add_subdirectory(plugins/Octo)
 add_subdirectory(plugins/Nona)
+add_subdirectory(plugins/Flux)
 
 option(HOMEBREW_BUILD_TESTS "Build developer test tools" OFF)
 if(HOMEBREW_BUILD_TESTS)

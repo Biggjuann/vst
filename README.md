@@ -7,6 +7,7 @@ Soft synths (VST3) for Ableton Live, built with [JUCE](https://juce.com) and CMa
 | **Squelch** | Monophonic acid bass in the spirit of the classic silver bass box: saw/square oscillator, resonant 4-pole filter, accent and slide. |
 | **Octo** | Drum machine modelled on the classic analog rhythm composer (808-style): all 16 voices with their original controls, plus a TR-style step sequencer. |
 | **Nona** | Drum machine modelled on the classic hybrid rhythm composer (909-style): all 11 voices with their original controls, plus a TR-style step sequencer with shuffle. |
+| **Flux** | Performance effect for the master bus, in the spirit of DJ "remix station" boxes: Scene build-up/break-down FX, 3-band Isolate FX, beat-synced drum/roll pads and a Release lever. |
 | **Mira** | 8-voice virtual-analog polysynth going for a thick, warm "expensive analog" sound: 2 oscillators + sub + noise, saturating zero-delay-feedback ladder filter, analog-style envelopes, per-voice drift. |
 
 Both are original code (no third-party synth code or assets), so they're yours to change however you like.
@@ -16,7 +17,7 @@ Both are original code (no third-party synth code or assets), so they're yours t
 ### Option A: download a build from GitHub (no tools needed)
 1. On GitHub, open the **Actions** tab, then the latest green **Build plugins** run.
 2. Download the **synths-windows** artifact and unzip it.
-3. Copy the `.vst3` folders (`Squelch`, `Mira`, `Octo`, `Nona`) into `C:\Program Files\Common Files\VST3\`.
+3. Copy the `.vst3` folders (`Squelch`, `Mira`, `Octo`, `Nona`, `Flux`) into `C:\Program Files\Common Files\VST3\`.
 4. In Ableton: **Options → Preferences → Plug-Ins**, turn on **Use VST3 Plug-In System Folders**, then click **Rescan**.
 5. They show up in the browser under **Plug-Ins → VST3 → Homebrew**.
 
@@ -130,7 +131,40 @@ On both, the closed hat cuts off the open hat, and **Accent** works as on the ha
 ### How close are they?
 They're modelled on published analyses of the original circuits: the frequencies, decay shapes and the way each sound is built. They aren't sample-identical copies of any particular hardware unit, since real units also differ from one another. The 909-style hats and cymbals are the furthest from the original, because the real ones were recordings.
 
-## Mira
+## Flux (master-bus performance FX)
+
+Put Flux on Ableton's **Master** track. It follows Ableton's tempo and beat grid and adds no latency. When nothing is engaged it passes audio through **bit-for-bit untouched**, and its CPU use is tiny (about 0.3% of one core idle, under 2% with everything on).
+
+Signal flow: **Beat Pad → Isolate → Scene → Release**.
+
+**Scene FX** has one effect at a time, driven by **Scene Amount**:
+- **Build up:** BPF Echo, Echo, Noise, Spiral Up, Reverb Up.
+- **Break down:** HPF Echo, LPF Echo, Crush Echo, Spiral Down, Reverb Down.
+- As Amount rises, the echo steps through four beat zones (1 → 1/2 → 1/4 → 1/8 beat), so build-ups speed up on their own.
+- **Scene Echo** sets the feedback amount, noise width or reverb decay.
+- **Mod/Reso** turned left adds a beat-synced filter wobble; turned right adds resonance.
+- Echo and reverb tails ring out after you switch the effect off.
+
+**Isolate FX** has Low, Mid and Hi knobs that work on their own frequency bands. Centre is off. The split points are 180/300/500 Hz and 2/3.2/5 kHz.
+
+| Mode | Knob left | Knob right |
+|---|---|---|
+| Isolator | cut the band | boost it (up to +6 dB) |
+| Cut / Add | Low ducks the kick, Mid and Hi sweep a resonant filter | add a beat-synced echo of that band |
+| Trans / Roll | chop the band on the beat | beat-repeat just that band |
+| Gate / Drive | tighten the band to its transients | saturate it |
+
+**Beat Pads** are four hold-to-play pads, each with its own beat length from 1/32 beat to 8 beats:
+- While a pad is held, the **Pad Sound** repeats on that grid: Kick, Snare, Clap, Hi-Hat, Sampler (your own WAV, loaded with **Load sample...**), or Roll (a beat-repeat of the music; **Divide Roll** halves the slice on every repeat).
+- **Pitch** bends it by ±12 semitones.
+- **Quantize** makes the first hit wait for the grid.
+- **Right-click** a pad to latch it on.
+
+**Release FX** is the big hold button:
+- While it's held, the whole mix goes into a **Vinyl Brake**, **Echo** or **Back Spin** over **Release Beats**.
+- Letting go drops the music straight back in and resets Scene, Isolate and Pads, unless you've set that section's **Keep** switch.
+
+**Performing with a controller:** every button and knob is a normal plugin parameter, so in Ableton you can MIDI-map pads, the Release lever and the Scene buttons to hardware. Pads and Release act on hold, so map them to momentary buttons.
 
 ### Presets
 The preset bar at the top right has **<** / **>** to step through presets, a preset-name button that opens the browser, **Save**, and **Import Diva**.
@@ -165,6 +199,7 @@ CMakeLists.txt              top-level build (fetches JUCE 8)
 shared/dsp/                 reusable DSP: oscillators, ladder filter, envelopes, LFO, chorus
 shared/ui/                  data-driven knob-panel editor + parameter helpers
 plugins/Squelch/            acid bass + step sequencer (Sequencer.h, SequencerPanel.h), generator (Generator.h), favorites & MIDI export (FavoritesBar.h)
+plugins/Flux/               master-bus performance FX (SceneFx.h, IsolateFx.h, BeatPadFx.h, ReleaseFx.h)
 plugins/Octo/, plugins/Nona/ drum machines (Kit808.h / Kit909.h voice models)
 shared/drums/               drum engine: sequencer, pattern bank, step grid, drum DSP blocks
 plugins/Mira/               poly synth, presets (MiraPresets.cpp), Diva importer (DivaImporter.cpp)
